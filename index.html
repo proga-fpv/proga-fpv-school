@@ -1,238 +1,77 @@
-  renderChecklist();
-}
-function resetChecklist() {
-checkedList = [];
-localStorage.setItem("proga_fpv_checklist", JSON.stringify(checkedList));
-renderChecklist();
-}
-function renderQuiz() {
-var container = document.getElementById("quizContainer");
-container.innerHTML = quizQuestions.map(function(item, qIdx) {
-var optsHtml = item.options.map(function(opt, oIdx) {
-var cls = "quiz-opt";
-if (quizAnswers[qIdx] !== undefined) {
-if (oIdx === item.correct) cls += " correct";
-else if (oIdx === quizAnswers[qIdx]) cls += " wrong";
-}
-return '' + opt + '';
-}).join("");
-return '' + item.q + '' + optsHtml + '';
-}).join("");
-}
-function answerQuiz(qIdx, oIdx) {
-if (quizAnswers[qIdx] !== undefined) return;
-quizAnswers[qIdx] = oIdx;
-renderQuiz();
-if (Object.keys(quizAnswers).length === quizQuestions.length) {
-var score = 0;
-quizQuestions.forEach(function(q, idx) { if (quizAnswers[idx] === q.correct) score++; });
-var resEl = document.getElementById("quizResult");
-resEl.style.display = "block";
-resEl.innerHTML = '🏆' +
-'Результат: ' + score + ' из ' + quizQuestions.length + '' +
-'' +
-(score >= 4 ? "Отлично! Ты готов к первому вылету. Курс от proga_fpv пройден!" : "Повтори теорию в миссиях и попробуй еще раз.") +
-'Пройти тест заново';
-}
-}
-function resetQuiz() {
-quizAnswers = {};
-document.getElementById("quizResult").style.display = "none";
-renderQuiz();
-}
-function switchTab(tabName, btn) {
-document.querySelectorAll(".tab-content").forEach(function(el) { el.classList.remove("active"); });
-document.querySelectorAll(".nav-btn").forEach(function(el) { el.classList.remove("active"); });
-document.getElementById("tab-" + tabName).classList.add("active");
-btn.classList.add("active");
-window.scrollTo(0, 0);
-}
-function openChannel(e) {
-if (tg && tg.openTelegramLink) {
-e.preventDefault();
-tg.openTelegramLink("https://t.me/proga_fpv_life");
-}
-}
-renderMissions();
-renderChecklist();
-renderQuiz();
-updateProgress();
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FPV Школа | proga_fpv</title>
+<script src="https://telegram.org"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#0f1115);--sbg:var(--tg-theme-secondary-bg-color,#1a1d24);--txt:var(--tg-theme-text-color,#f3f4f6);--hnt:var(--tg-theme-hint-color,#9ca3af);--acc:var(--tg-theme-button-color,#ff5500);--atxt:var(--tg-theme-button-text-color,#fff);--brd:rgba(156,163,175,.16);--ok:#22c55e;--err:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5;padding-bottom:84px}
+header{padding:16px;background:var(--sbg);border-bottom:1px solid var(--brd);position:sticky;top:0;z-index:10}
+.htop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.brand{font-weight:800;font-size:18px}.brand span{color:var(--acc)}
+.pbadge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(255,85,0,.15);color:var(--acc)}
+.pbar{width:100%;height:6px;background:rgba(156,163,175,.2);border-radius:99px;overflow:hidden}.pfill{height:100%;width:0%;background:var(--acc);transition:width .3s}
+.wrap{padding:16px;max-width:600px;margin:0 auto}.tab{display:none}.tab.active{display:block}
+h1{font-size:20px;font-weight:800;margin-bottom:6px}.sub{font-size:14px;color:var(--hnt);margin-bottom:16px}
+.card{background:var(--sbg);border:1px solid var(--brd);border-radius:16px;padding:16px;margin-bottom:12px}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
+.mtag{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--acc);display:block;margin-bottom:4px}.mtitle{font-size:16px;font-weight:700}
+.mbody{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--brd);font-size:14px}.mbody.open{display:block}
+.story{background:rgba(255,85,0,.1);border-left:3px solid var(--acc);padding:10px 12px;border-radius:8px;margin-bottom:12px;font-style:italic;font-size:13px}
+.mbody h4{font-size:14px;margin:12px 0 6px;color:var(--acc)}.mbody ul{padding-left:18px;margin-bottom:10px}.mbody li{margin-bottom:6px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;padding:12px 16px;border:none;border-radius:12px;background:var(--acc);color:var(--atxt);font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;text-decoration:none}
+.btn-out{background:transparent;border:1px solid var(--acc);color:var(--acc)}.btn-ok{background:rgba(34,197,94,.16);color:var(--ok)}
+.chk{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--brd);cursor:pointer;font-size:14px}.chk:last-child{border:none}
+.chk input{width:20px;height:20px;accent-color:var(--acc);flex-shrink:0}.chk.done span{text-decoration:line-through;color:var(--hnt)}
+.qq{font-weight:700;font-size:15px;margin-bottom:10px}.qopt{display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--brd);background:var(--bg);color:var(--txt);font-size:13px;cursor:pointer}
+.qopt.ok{border-color:var(--ok);background:rgba(34,197,94,.15)}.qopt.err{border-color:var(--err);background:rgba(239,68,68,.15)}
+.acard{text-align:center;padding:24px 16px}.ava{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#ff5500,#ff8800);color:#fff;font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--sbg);border-top:1px solid var(--brd);display:flex;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:20}
+.nbtn{background:none;border:none;color:var(--hnt);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;cursor:pointer;width:33.3%}.nbtn.active{color:var(--acc)}
+</style>
+</head>
+<body>
+<header><div class="htop"><div class="brand">FPV <span>Старт</span> • proga_fpv</div><div class="pbadge" id="ptxt">0 / 5 миссий</div></div><div class="pbar"><div class="pfill" id="pfill"></div></div></header>
+<div class="wrap">
+<div id="t-learn" class="tab active"><h1>Путь пилота</h1><p class="sub">Пройди 5 миссий от симулятора до первого уверенного вылета.</p><div id="mlist"></div></div>
+<div id="t-prac" class="tab"><h1>Перед вылетом</h1><p class="sub">Проверь дрон перед подключением батареи.</p><div class="card" id="clist"></div><h1 style="margin-top:24px">Экзамен пилота</h1><p class="sub">Проверь свои знания.</p><div id="qlist"></div><div id="qres" class="card" style="display:none;text-align:center"></div></div>
+<div id="t-auth" class="tab"><div class="card acard"><div class="ava">PF</div><div style="font-size:22px;font-weight:800">proga_fpv</div><div style="font-size:13px;color:var(--acc);font-weight:600;margin:4px 0 14px">Автор курса и пилот FPV</div><p class="sub">Гид создан, чтобы новички вошли в FPV без разбитых в первый день дронов и лишних трат. Настройки, полеты и разборы железа — в моем канале.</p><a href="https://t.me" target="_blank" class="btn" onclick="openCh(event)">Перейти в канал @proga_fpv_life</a></div></div>
+</div>
+<nav>
+<button class="nbtn active" onclick="go('learn',this)"><span style="font-size:20px">🎓</span><span>Обучение</span></button>
+<button class="nbtn" onclick="go('prac',this)"><span style="font-size:20px">✅</span><span>Чек-лист и Тест</span></button>
+<button class="nbtn" onclick="go('auth',this)"><span style="font-size:20px">👨‍✈️</span><span>Автор</span></button>
+</nav>
 <script>
-    var tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
-
-    var missions = [
-      {
-        id: 1,
-        tag: "Миссия 1 • Нулевой километр",
-        title: "Пульт и симулятор: не разбей первый дрон",
-        story: "«У тебя в руках только пульт. Твоя задача — наработать мышечную память до того, как ты подключишь первую батарею к реальному коптеру».",
-        content: "<h4>1. Почему начинаем с пульта</h4><ul><li>Реальный FPV-дрон без стабилизации (режим <b>Acro</b>) падает за 2 секунды, если не уметь работать стиками.</li><li>Покупай пульт сразу на протоколе <b>ExpressLRS (ELRS 2.4 ГГц)</b> — это современный стандарт с огромной дальностью.</li></ul><h4>2. Раскладка стиков (Mode 2)</h4><ul><li><b>Левый стик:</b> вверх/вниз — Газ (Throttle), влево/вправо — Поворот вокруг оси (Yaw).</li><li><b>Правый стик:</b> вперед/назад — Наклон носа (Pitch), влево/вправо — Крен (Roll).</li></ul><h4>3. План тренировок (15–20 часов)</h4><ul><li>Скачай симулятор: <b>VelociDrone</b>, <b>Liftoff</b> или <b>Tryp FPV</b>.</li><li>Упражнения: удержание высоты, полет по восьмерке, пролет в ворота и мягкая посадка.</li></ul>"
-      },
-      {
-        id: 2,
-        tag: "Миссия 2 • Ангар техники",
-        title: "Типы FPV-дронов и для чего они нужны",
-        story: "«Руки привыкли к стикам. Пора выбрать технику под твои задачи, чтобы не купить гоночный болид для полетов по квартире».",
-        content: "<h4>Основные классы дронов</h4><ul><li><b>Tinywhoop (65–75 мм):</b> легкие (20–35 г) дроны с защитой пропеллеров. Идеальны как первый дрон: не боятся падений и безопасны для дома.</li><li><b>Cinewhoop (2–3.5 дюйма):</b> компактные дроны с защитными дактами для плавной съемки в помещениях и рядом с людьми.</li><li><b>5-дюймовые (Freestyle / Racing):</b> золотой стандарт FPV. Высокая скорость (120+ км/ч), резкие маневры, несут экшн-камеру.</li><li><b>Long Range (7+ дюймов):</b> дальнолеты для больших расстояний на емких Li-Ion сборках с обязательным <b>GPS</b>.</li></ul><h4>Совет от proga_fpv</h4><ul><li>Начинай с <b>75 мм Tinywhoop</b> на 1S батареях или легкого 2.5–3 дюймового дрона. На 5 дюймов переходи, когда уверенно летаешь в реальности.</li></ul>"
-      },
-      {
-        id: 3,
-        tag: "Миссия 3 • Нервная система",
-        title: "Радиосвязь и видеосистемы: Аналог vs Цифра",
-        story: "«У дрона два канала связи: ты отправляешь команды по радио, а он возвращает тебе видеопоток в шлем».",
-        content: "<h4>1. Радиоуправление (ELRS)</h4><ul><li><b>2.4 ГГц:</b> компактные антенны, высокая частота пакетов (Packet Rate 250–500 Гц) — лучший выбор для фристайла, вупов и гонок.</li><li><b>915 МГц (868 МГц):</b> длиннее волна, лучше огибает препятствия и пробивает деревья — выбор для дальних полетов.</li></ul><h4>2. Видеосвязь: что выбрать?</h4><ul><li><b>Аналог:</b> минимальная и постоянная задержка, дешевые камеры и VTX, но картинка с помехами («снег»).</li><li><b>Цифра (DJI O3/O4, Walksnail, HDZero):</b> четкая HD-картинка. У <b>DJI</b> и <b>Walksnail</b> лучшее качество изображения, у <b>HDZero</b> — фиксированная минимальная задержка как у аналога.</li><li><i>Важно:</i> цифровые системы разных брендов <b>несовместимы</b> друг с другом.</li></ul>"
-      },
-      {
-        id: 4,
-        tag: "Миссия 4 • Язык приборов",
-        title: "Что значат показатели в шлеме (OSD) и железе",
-        story: "«В очках мигают десятки цифр. Научись читать главные из них, чтобы не убить батарею и не потерять связь за углом».",
-        content: "<h4>1. Питание и батареи (LiPo / LiHV)</h4><ul><li><b>Напряжение на 1 банку (Cell):</b> 4.20V — полный заряд LiPo (4.35V для LiHV), 3.80V — режим хранения (Storage), <b>3.50V</b> — пора садиться!</li><li><b>Sag (Просадка):</b> падение напряжения при резком газе. После сброса газа вольтаж немного восстанавливается.</li><li><b>mAh и C-рейтинг:</b> mAh — емкость (время полета), C — токоотдача (способность отдавать большой ток без просадок).</li></ul><h4>2. Показатели связи в OSD</h4><ul><li><b>LQ (Link Quality):</b> главный показатель качества радиосвязи (0–100%). Если падает ниже <b>70%</b> — срочно разворачивай дрон!</li><li><b>RSSI / SNR:</b> уровень сигнала и соотношение сигнал/шум.</li></ul><h4>3. Железо дрона</h4><ul><li><b>KV моторов:</b> обороты на 1 Вольт. Чем меньше пропеллер и напряжение (1S–2S), тем выше KV (19000–27000KV на вупах и 1700–1950KV на 5-дюймовых 6S).</li></ul>"
-      },
-      {
-        id: 5,
-        tag: "Миссия 5 • Первый вылет",
-        title: "Настройка в Betaflight и техника безопасности",
-        story: "«Дрон на столе. Настраиваем полетный контроллер и проверяем 4 главных пункта перед первым армом».",
-        content: "<h4>Железное правило безопасности</h4><ul><li><b>НИКОГДА не подключай батарею дома с надетыми пропеллерами!</b> Сбой настроек может мгновенно раскрутить моторы на 100%.</li></ul><h4>Базовая настройка Betaflight</h4><ul><li><b>Ports:</b> включи <i>Serial RX</i> на UART приемника ELRS и выбери протокол VTX (IRC Tramp / SmartAudio / MSP) на порту видеопередатчика.</li><li><b>Modes (Режимы):</b> назначь на тумблеры <b>ARM</b> (запуск моторов), <b>ANGLE</b> (автовыравнивание), <b>BEEPER</b> (пищалка) и <b>FLIP OVER AFTER CRASH</b> (режим черепахи).</li><li><b>OSD:</b> выведи напряжение на банку (Avg Cell Voltage), LQ, таймер полета и предупреждения (Warnings).</li></ul><h4>Проверка перед стартом</h4><ul><li>Проверь направление вращения моторов и правильность установки пропеллеров (закругленная высокая кромка лопасти идет вперед по ходу вращения).</li></ul>"
-      }
-    ];
-
-    var checklistItems = [
-      "Пропеллеры затянуты и установлены правильной стороной",
-      "Аккумулятор надежно закреплен ремешком, балансирный разъем убран",
-      "Напряжение батареи 4.20V (или 4.35V для LiHV) на банку",
-      "На шлеме и пульте включена запись видео (DVR) на случай поиска",
-      "Антенны на пульте, шлеме и дроне прикручены (не включать VTX без антенны!)",
-      "Люди и животные находятся на безопасном расстоянии позади пилота"
-    ];
-
-    var quizQuestions = [
-      { q: "1. При каком напряжении на 1 банку (под нагрузкой) нужно сажать LiPo-батарею?", options: ["4.20 В", "3.80 В", "3.50 В", "2.80 В"], correct: 2 },
-      { q: "2. Какой показатель в OSD точнее всего говорит о стабильности радиосвязи ELRS?", options: ["LQ (Link Quality)", "KV моторов", "mAh батареи", "Температура VTX"], correct: 0 },
-      { q: "3. Что обязательно нужно сделать перед подключением батареи к дрону на столе?", options: ["Включить максимальную мощность VTX", "Снять пропеллеры", "Включить режим Acro", "Откалибровать компас"], correct: 1 },
-      { q: "4. Какой дрон лучше всего подходит для безопасных тренировок дома?", options: ["7-дюймовый Long Range", "5-дюймовый Freestyle", "Tinywhoop (65–75 мм)", "Гоночный 6S дрон"], correct: 2 },
-      { q: "5. За что отвечает левый стик в стандартной раскладке Mode 2?", options: ["Крен и тангаж (Roll / Pitch)", "Газ и поворот вокруг оси (Throttle / Yaw)", "Только переключение режимов", "Мощность видеопередатчика"], correct: 1 }
-    ];
-
-    var completedMissions = JSON.parse(localStorage.getItem("proga_fpv_missions") || "[]");
-    var checkedList = JSON.parse(localStorage.getItem("proga_fpv_checklist") || "[]");
-    var quizAnswers = {};
-
-    function updateProgress() {
-      var count = completedMissions.length;
-      var total = missions.length;
-      document.getElementById("progressText").textContent = count + " / " + total + " миссий";
-      document.getElementById("progressFill").style.width = ((count / total) * 100) + "%";
-    }
-
-    function renderMissions() {
-      var container = document.getElementById("missionsList");
-      container.innerHTML = missions.map(function(m) {
-        var isDone = completedMissions.includes(m.id);
-        return '<div class="card">' +
-          '<div class="mission-header" onclick="toggleMission(' + m.id + ')">' +
-            '<div><span class="mission-tag">' + m.tag + '</span><div class="mission-title">' + m.title + '</div></div>' +
-            '<div class="mission-status">' + (isDone ? "✅" : "📘") + '</div>' +
-          '</div>' +
-          '<div class="mission-body" id="mission-body-' + m.id + '">' +
-            '<div class="story-box">' + m.story + '</div>' + m.content +
-            '<button class="btn ' + (isDone ? "btn-done" : "") + '" onclick="completeMission(' + m.id + ')">' +
-              (isDone ? "Миссия выполнена ✓" : "Завершить миссию") +
-            '</button>' +
-          '</div>' +
-        '</div>';
-      }).join("");
-    }
-
-    function toggleMission(id) {
-      document.getElementById("mission-body-" + id).classList.toggle("open");
-    }
-
-    function completeMission(id) {
-      if (!completedMissions.includes(id)) {
-        completedMissions.push(id);
-        localStorage.setItem("proga_fpv_missions", JSON.stringify(completedMissions));
-        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-      }
-      renderMissions();
-      updateProgress();
-    }
-
-    function renderChecklist() {
-      var container = document.getElementById("checklistContainer");
-      container.innerHTML = checklistItems.map(function(item, idx) {
-        var isChecked = checkedList.includes(idx);
-        return '<label class="check-item ' + (isChecked ? "checked" : "") + '">' +
-          '<input type="checkbox" ' + (isChecked ? "checked" : "") + ' onchange="toggleCheck(' + idx + ')">' +
-          '<span>' + item + '</span></label>';
-      }).join("") + '<button class="btn btn-outline" style="margin-top:12px;" onclick="resetChecklist()">Сбросить галочки</button>';
-    }
-
-    function toggleCheck(idx) {
-      if (checkedList.includes(idx)) {
-        checkedList = checkedList.filter(function(i) { return i !== idx; });
-      } else {
-        checkedList.push(idx);
-      }
-      localStorage.setItem("proga_fpv_checklist", JSON.stringify(checkedList));
-renderChecklist();
-}
-function resetChecklist() {
-checkedList = [];
-localStorage.setItem("proga_fpv_checklist", JSON.stringify(checkedList));
-renderChecklist();
-}
-function renderQuiz() {
-var container = document.getElementById("quizContainer");
-container.innerHTML = quizQuestions.map(function(item, qIdx) {
-var optsHtml = item.options.map(function(opt, oIdx) {
-var cls = "quiz-opt";
-if (quizAnswers[qIdx] !== undefined) {
-if (oIdx === item.correct) cls += " correct";
-else if (oIdx === quizAnswers[qIdx]) cls += " wrong";
-}
-return '' + opt + '';
-}).join("");
-return '' + item.q + '' + optsHtml + '';
-}).join("");
-}
-function answerQuiz(qIdx, oIdx) {
-if (quizAnswers[qIdx] !== undefined) return;
-quizAnswers[qIdx] = oIdx;
-renderQuiz();
-if (Object.keys(quizAnswers).length === quizQuestions.length) {
-var score = 0;
-quizQuestions.forEach(function(q, idx) { if (quizAnswers[idx] === q.correct) score++; });
-var resEl = document.getElementById("quizResult");
-resEl.style.display = "block";
-resEl.innerHTML = '🏆' +
-'Результат: ' + score + ' из ' + quizQuestions.length + '' +
-'' +
-(score >= 4 ? "Отлично! Ты готов к первому вылету. Курс от proga_fpv пройден!" : "Повтори теорию в миссиях и попробуй еще раз.") +
-'Пройти тест заново';
-}
-}
-function resetQuiz() {
-quizAnswers = {};
-document.getElementById("quizResult").style.display = "none";
-renderQuiz();
-}
-function switchTab(tabName, btn) {
-document.querySelectorAll(".tab-content").forEach(function(el) { el.classList.remove("active"); });
-document.querySelectorAll(".nav-btn").forEach(function(el) { el.classList.remove("active"); });
-document.getElementById("tab-" + tabName).classList.add("active");
-btn.classList.add("active");
-window.scrollTo(0, 0);
-}
-function openChannel(e) {
-if (tg && tg.openTelegramLink) {
-e.preventDefault();
-tg.openTelegramLink("https://t.me/proga_fpv_life");
-}
-}
-renderMissions();
-renderChecklist();
-renderQuiz();
-updateProgress();
+var tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand()}
+var ms=[
+{id:1,tag:"Миссия 1 • Нулевой километр",title:"Пульт и симулятор: не разбей первый дрон",story:"«У тебя только пульт. Наработай моторику до подключения первой батареи».",c:"<h4>1. С чего начать</h4><ul><li>Без стабилизации (режим <b>Acro</b>) дрон падает за 2 секунды.</li><li>Бери пульт на протоколе <b>ELRS 2.4 ГГц</b>.</li></ul><h4>2. Раскладка Mode 2</h4><ul><li><b>Левый стик:</b> Газ (Throttle) и поворот (Yaw).</li><li><b>Правый стик:</b> Наклон (Pitch) и крен (Roll).</li></ul><h4>3. Симулятор (15–20 часов)</h4><ul><li><b>VelociDrone</b>, <b>Liftoff</b> или <b>Tryp FPV</b>: отработай висение, восьмерку и пролет в ворота.</li></ul>"},
+{id:2,tag:"Миссия 2 • Ангар техники",title:"Типы FPV-дронов и их задачи",story:"«Выбираем технику под твои задачи и бюджет».",c:"<h4>Классы дронов</h4><ul><li><b>Tinywhoop (65–75 мм):</b> легкие, с защитой, идеальны для дома и обучения.</li><li><b>Cinewhoop (2–3.5 дюйма):</b> плавная съемка в помещениях и рядом с людьми.</li><li><b>5-дюймовые (Freestyle/Racing):</b> скорость 120+ км/ч, акробатика и экшн-камера.</li><li><b>Long Range (7+ дюймов):</b> дальние полеты на Li-Ion с обязательным <b>GPS</b>.</li></ul>"},
+{id:3,tag:"Миссия 3 • Нервная система",title:"Радиосвязь и видеосистемы",story:"«Два канала связи: команды по радио и картинка в шлем».",c:"<h4>1. Радиоуправление (ELRS)</h4><ul><li><b>2.4 ГГц:</b> высокая частота пакетов для фристайла и гонок.</li><li><b>915 МГц:</b> лучше пробивает препятствия на дальних дистанциях.</li></ul><h4>2. Видеосвязь</h4><ul><li><b>Аналог:</b> минимальная задержка, дешево, но картинка со «снегом».</li><li><b>Цифра (DJI O3/O4, Walksnail, HDZero):</b> четкое HD-видео. Системы разных брендов <b>несовместимы</b> между собой.</li></ul>"},
+{id:4,tag:"Миссия 4 • Язык приборов",title:"Показатели в шлеме (OSD) и железо",story:"«Учимся читать цифры в очках, чтобы не убить батарею».",c:"<h4>1. Батареи (LiPo / LiHV)</h4><ul><li><b>Напряжение на 1 банку:</b> 4.20V — полный заряд (4.35V LiHV), 3.80V — хранение, <b>3.50V</b> — пора садиться!</li><li><b>mAh и C:</b> емкость и токоотдача.</li></ul><h4>2. Связь и моторы</h4><ul><li><b>LQ (Link Quality):</b> качество связи (0–100%). Ниже <b>70%</b> — срочно разворачивайся!</li><li><b>KV моторов:</b> обороты на 1 Вольт (19000–27000KV на вупах, 1700–1950KV на 5-дюймовых 6S).</li></ul>"},
+{id:5,tag:"Миссия 5 • Первый вылет",title:"Настройка Betaflight и безопасность",story:"«Дрон на столе. Настраиваем мозги и проверяем безопасность».",c:"<h4>Главное правило</h4><ul><li><b>НИКОГДА не подключай батарею дома с надетыми пропеллерами!</b></li></ul><h4>Вкладки Betaflight</h4><ul><li><b>Ports:</b> Serial RX для приемника ELRS и протокол VTX.</li><li><b>Modes:</b> тумблеры <b>ARM</b>, <b>ANGLE</b>, <b>BEEPER</b> и <b>FLIP OVER AFTER CRASH</b>.</li><li><b>OSD:</b> напряжение на банку, LQ, таймер и Warnings.</li></ul>"}
+];
+var cl=["Пропеллеры затянуты и стоят правильной стороной","Батарея закреплена ремешком, балансирный разъем убран","Заряд 4.20V (или 4.35V LiHV) на банку","Включена запись DVR в шлеме","Антенны прикручены (не включать VTX без антенны!)","Люди находятся на безопасном расстоянии позади пилота"];
+var qq=[
+{q:"1. При каком напряжении на 1 банку нужно сажать LiPo?",o:["4.20 В","3.80 В","3.50 В","2.80 В"],a:2},
+{q:"2. Главный показатель стабильности связи ELRS в OSD?",o:["LQ (Link Quality)","KV моторов","mAh батареи","Температура VTX"],a:0},
+{q:"3. Что обязательно сделать перед подключением батареи дома?",o:["Включить VTX на максимум","Снять пропеллеры","Включить Acro","Откалибровать компас"],a:1},
+{q:"4. Лучший дрон для безопасных тренировок дома?",o:["7-дюймовый Long Range","5-дюймовый Freestyle","Tinywhoop (65–75 мм)","Гоночный 6S"],a:2},
+{q:"5. За что отвечает левый стик в Mode 2?",o:["Крен и тангаж","Газ и поворот (Throttle/Yaw)","Выбор режимов","Мощность VTX"],a:1}
+];
+var dm=JSON.parse(localStorage.getItem("pf_m")||"[]"),dc=JSON.parse(localStorage.getItem("pf_c")||"[]"),qa={};
+function up(){document.getElementById("ptxt").textContent=dm.length+" / "+ms.length+" миссий";document.getElementById("pfill").style.width=(dm.length/ms.length*100)+"%"}
+function rm(){document.getElementById("mlist").innerHTML=ms.map(function(m){var d=dm.indexOf(m.id)>-1;return'<div class="card"><div class="mhead" onclick="tm('+m.id+')"><div><span class="mtag">'+m.tag+'</span><div class="mtitle">'+m.title+'</div></div><div>'+(d?'✅':'📘')+'</div></div><div class="mbody" id="mb-'+m.id+'"><div class="story">'+m.story+'</div>'+m.c+'<button class="btn '+(d?'btn-ok':'')+'" onclick="cm('+m.id+')">'+(d?'Миссия выполнена ✓':'Завершить миссию')+'</button></div></div>'}).join("")}
+function tm(i){document.getElementById("mb-"+i).classList.toggle("open")}
+function cm(i){if(dm.indexOf(i)<0){dm.push(i);localStorage.setItem("pf_m",JSON.stringify(dm));if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred("success")}rm();up()}
+function rc(){document.getElementById("clist").innerHTML=cl.map(function(t,i){var c=dc.indexOf(i)>-1;return'<label class="chk '+(c?'done':'')+'"><input type="checkbox" '+(c?'checked':'')+' onchange="tc('+i+')"><span>'+t+'</span></label>'}).join("")+'<button class="btn btn-out" onclick="dc=[];localStorage.setItem(\'pf_c\',\'[]\');rc()">Сбросить галочки</button>'}
+function tc(i){var p=dc.indexOf(i);if(p>-1)dc.splice(p,1);else dc.push(i);localStorage.setItem("pf_c",JSON.stringify(dc));rc()}
+function rq(){document.getElementById("qlist").innerHTML=qq.map(function(x,i){return'<div class="card"><div class="qq">'+x.q+'</div>'+x.o.map(function(o,j){var s="qopt";if(qa[i]!==undefined){if(j===x.a)s+=" ok";else if(j===qa[i])s+=" err"}return'<button class="'+s+'" onclick="aq('+i+','+j+')">'+o+'</button>'}).join("")+'</div>'}).join("")}
+function aq(i,j){if(qa[i]!==undefined)return;qa[i]=j;rq();if(Object.keys(qa).length===qq.length){var sc=0;qq.forEach(function(x,k){if(qa[k]===x.a)sc++});var r=document.getElementById("qres");r.style.display="block";r.innerHTML='<div style="font-size:28px;margin-bottom:6px">🏆</div><div style="font-weight:800;font-size:18px;margin-bottom:4px">Результат: '+sc+' из '+qq.length+'</div><p class="sub">'+(sc>=4?'Отлично! Курс от proga_fpv пройден!':'Повтори теорию и попробуй снова.')+'</p><button class="btn btn-out" onclick="qa={};document.getElementById(\'qres\').style.display=\'none\';rq()">Пройти заново</button>'}}
+function go(t,b){document.querySelectorAll(".tab").forEach(function(e){e.classList.remove("active")});document.querySelectorAll(".nbtn").forEach(function(e){e.classList.remove("active")});document.getElementById("t-"+t).classList.add("active");b.classList.add("active");window.scrollTo(0,0)}
+function openCh(e){if(tg&&tg.openTelegramLink){e.preventDefault();tg.openTelegramLink("https://t.me")}}
+rm();rc();rq();up();
+</script>
+</body>
+</html>
