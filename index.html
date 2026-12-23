@@ -1,4 +1,63 @@
-  <script>
+  renderChecklist();
+}
+function resetChecklist() {
+checkedList = [];
+localStorage.setItem("proga_fpv_checklist", JSON.stringify(checkedList));
+renderChecklist();
+}
+function renderQuiz() {
+var container = document.getElementById("quizContainer");
+container.innerHTML = quizQuestions.map(function(item, qIdx) {
+var optsHtml = item.options.map(function(opt, oIdx) {
+var cls = "quiz-opt";
+if (quizAnswers[qIdx] !== undefined) {
+if (oIdx === item.correct) cls += " correct";
+else if (oIdx === quizAnswers[qIdx]) cls += " wrong";
+}
+return '' + opt + '';
+}).join("");
+return '' + item.q + '' + optsHtml + '';
+}).join("");
+}
+function answerQuiz(qIdx, oIdx) {
+if (quizAnswers[qIdx] !== undefined) return;
+quizAnswers[qIdx] = oIdx;
+renderQuiz();
+if (Object.keys(quizAnswers).length === quizQuestions.length) {
+var score = 0;
+quizQuestions.forEach(function(q, idx) { if (quizAnswers[idx] === q.correct) score++; });
+var resEl = document.getElementById("quizResult");
+resEl.style.display = "block";
+resEl.innerHTML = '🏆' +
+'Результат: ' + score + ' из ' + quizQuestions.length + '' +
+'' +
+(score >= 4 ? "Отлично! Ты готов к первому вылету. Курс от proga_fpv пройден!" : "Повтори теорию в миссиях и попробуй еще раз.") +
+'Пройти тест заново';
+}
+}
+function resetQuiz() {
+quizAnswers = {};
+document.getElementById("quizResult").style.display = "none";
+renderQuiz();
+}
+function switchTab(tabName, btn) {
+document.querySelectorAll(".tab-content").forEach(function(el) { el.classList.remove("active"); });
+document.querySelectorAll(".nav-btn").forEach(function(el) { el.classList.remove("active"); });
+document.getElementById("tab-" + tabName).classList.add("active");
+btn.classList.add("active");
+window.scrollTo(0, 0);
+}
+function openChannel(e) {
+if (tg && tg.openTelegramLink) {
+e.preventDefault();
+tg.openTelegramLink("https://t.me/proga_fpv_life");
+}
+}
+renderMissions();
+renderChecklist();
+renderQuiz();
+updateProgress();
+<script>
     var tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
